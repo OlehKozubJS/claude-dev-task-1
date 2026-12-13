@@ -3,8 +3,16 @@ import {
   API_BASE,
   INDEX_URL,
   clearPokemonIndexCache,
+  fetchPokemonFullDetails,
+  flattenEvolutionChain,
   searchPokemon,
 } from './pokemon.js'
+import {
+  BULBASAUR_CHAIN,
+  EEVEE_CHAIN,
+  TAUROS_CHAIN,
+  mockDetailsApi,
+} from '../test/pokeApiFixtures.js'
 
 function jsonResponse(body) {
   return Promise.resolve({ ok: true, json: () => Promise.resolve(body) })
@@ -91,5 +99,78 @@ describe('searchPokemon', () => {
 
     expect(result.total).toBe(1)
     expect(indexCalls(fetchMock)).toBe(2)
+  })
+})
+
+describe('flattenEvolutionChain', () => {
+  it('turns a straight chain into one member per stage', () => {
+    expect(flattenEvolutionChain(BULBASAUR_CHAIN.chain)).toEqual([
+      [{ name: 'bulbasaur', speciesId: 1 }],
+      [{ name: 'ivysaur', speciesId: 2 }],
+      [{ name: 'venusaur', speciesId: 3 }],
+    ])
+  })
+
+  it('keeps branches in the same stage', () => {
+    expect(flattenEvolutionChain(EEVEE_CHAIN.chain)).toEqual([
+      [{ name: 'eevee', speciesId: 133 }],
+      [
+        { name: 'vaporeon', speciesId: 134 },
+        { name: 'jolteon', speciesId: 135 },
+      ],
+    ])
+  })
+
+  it('returns one stage for a Pokémon that does not evolve', () => {
+    expect(flattenEvolutionChain(TAUROS_CHAIN.chain)).toEqual([
+      [{ name: 'tauros', speciesId: 128 }],
+    ])
+  })
+})
+
+describe('fetchPokemonFullDetails', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('maps details, converts units and loads chain images', async () => {
+    vi.stubGlobal('fetch', mockDetailsApi())
+
+    const details = await fetchPokemonFullDetails(1)
+
+    expect(details).toMatchObject({
+      id: 1,
+      name: 'bulbasaur',
+      speciesName: 'bulbasaur',
+      image: 'https://img/1.png',
+      generation: 'I',
+      year: 1996,
+      types: ['grass', 'poison'],
+      height: 0.7,
+      weight: 6.9,
+    })
+    expect(details.stats).toHaveLength(6)
+    expect(details.stats[0]).toEqual({ name: 'hp', value: 45 })
+    expect(details.evolution.map((stage) => stage.map((m) => m.image))).toEqual([
+      ['https://img/1.png'],
+      ['https://img/2.png'],
+      ['https://img/3.png'],
+    ])
+  })
+
+  it('returns null for missing values', async () => {
+    vi.stubGlobal(
+      'fetch',
+      mockDetailsApi({ pokemon: { 1: { height: 0, weight: null, types: [], stats: [] } } }),
+    )
+
+    const details = await fetchPokemonFullDetails(1)
+
+    expect(details).toMatchObject({ height: null, weight: null, types: null, stats: null })
+  })
+
+  it('throws when a request fails', async () => {
+    vi.stubGlobal('fetch', mockDetailsApi({ failOn: '/pokemon-species/' }))
+    await expect(fetchPokemonFullDetails(1)).rejects.toThrow('Request failed: 500')
   })
 })

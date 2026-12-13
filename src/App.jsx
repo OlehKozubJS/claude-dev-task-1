@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { fetchPokemonList, searchPokemon } from './api/pokemon.js'
 import PokemonCard from './components/PokemonCard.jsx'
+import PokemonModal from './components/PokemonModal.jsx'
 import SearchInput from './components/SearchInput.jsx'
 import ThemeToggle from './components/ThemeToggle.jsx'
 
@@ -41,11 +42,11 @@ function LoadError() {
   )
 }
 
-function PokemonGrid({ pokemon }) {
+function PokemonGrid({ pokemon, onSelect }) {
   return (
     <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
       {pokemon.map((item) => (
-        <PokemonCard key={item.id} pokemon={item} />
+        <PokemonCard key={item.id} pokemon={item} onSelect={onSelect} />
       ))}
     </ul>
   )
@@ -58,6 +59,18 @@ export default function App() {
   const searchQuery = useDebouncedValue(query.trim(), SEARCH_DELAY_MS)
   // Result of the last finished search, tagged with its query.
   const [search, setSearch] = useState({ query: '', status: 'idle' })
+  const [selected, setSelected] = useState(null)
+  const triggerRef = useRef(null)
+
+  const openDetails = useCallback((item, trigger) => {
+    triggerRef.current = trigger
+    setSelected(item)
+  }, [])
+
+  const closeDetails = useCallback(() => {
+    setSelected(null)
+    triggerRef.current?.focus()
+  }, [])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -97,7 +110,7 @@ export default function App() {
     if (!searchQuery) {
       if (status === 'loading') return <Loading />
       if (status === 'error') return <LoadError />
-      return <PokemonGrid pokemon={pokemon} />
+      return <PokemonGrid pokemon={pokemon} onSelect={openDetails} />
     }
 
     if (search.query !== searchQuery) return <Loading />
@@ -121,7 +134,7 @@ export default function App() {
             Показано {search.items.length} з {search.total}. Уточніть запит.
           </p>
         )}
-        <PokemonGrid pokemon={search.items} />
+        <PokemonGrid pokemon={search.items} onSelect={openDetails} />
       </>
     )
   }
@@ -141,6 +154,10 @@ export default function App() {
 
         {renderCatalog()}
       </div>
+
+      {selected && (
+        <PokemonModal pokemon={selected} onClose={closeDetails} />
+      )}
     </main>
   )
 }

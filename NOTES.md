@@ -338,3 +338,112 @@ None
 - Перезавантажив сторінку і зробив скриншот — тема лишилася темною, кнопка «Світла тема» з рамкою slate-500.
 - Прочитав консоль — помилок і попереджень немає; є лише `[vite] connecting...`, `[vite] connected.` і підказка про React DevTools.
 - Темний блок помилки, перший візит із темною темою системи, «Нічого не знайдено» і «Показано 20 з N» у темній темі, спінер, заглушку «Немає зображення» і ефекти наведення в браузері не перевіряв.
+
+## Feature 4
+
+### Prompt
+
+Додай модальне вікно, яке містить детальну інформацію про покемона.
+Дані бери з PokeAPI.
+Готово, коли клік на картку відкриває модальне вікно з докладнішими даними про покемона. Вікно закривається кнопкою, клавішею Esc і кліком поза ним. У вікні немає undefined, null і порожніх полів.
+Перевір результат у браузері: покажи, що перевірив, що побачив і чого не перевірив.
+Якщо в консолі є помилки, наведи їх.
+Перед планом спитай мене про все, що незрозуміло.
+Після затвердження плану спершу створи в NOTES.md розділ «Feature 4» з підрозділами Prompt, Plan changes і Plan.
+У Prompt встав цей промпт без змін.
+У Plan changes перелічи українською, що я просив змінити в плані, або напиши None.
+У Plan встав затверджений план без змін, тільки зроби його заголовки на три рівні нижчими.
+
+### Plan changes
+
+None
+
+### Plan
+
+#### Plan: Pokémon details modal (Feature 4)
+
+##### Context
+
+Cards show only an image, a name, a generation and a year. The user wants a click on a card to open a modal with more data from PokeAPI. The modal closes with a button, with Esc and with a click outside it. The modal must never show `undefined`, `null` or an empty field.
+
+Answers from the user:
+- Details: types, height, weight, base stats (besides the large image, name, number, generation and year).
+- Evolution chain: yes, names + images.
+- Type and stat names: Ukrainian via a fixed table; unknown names fall back to the API name.
+
+##### Steps
+
+###### 1. NOTES.md
+
+Add a `## Feature 4` section after Feature 3 with `### Prompt` (prompt verbatim), `### Plan changes` (in Ukrainian, or `None`), `### Plan` (this plan verbatim, every heading three levels lower).
+
+###### 2. Data layer — `src/api/pokemon.js`
+
+Reuse `getJson`, `API_BASE`, `getGeneration`.
+- `fetchPokemonFullDetails(id, signal)`:
+  1. `GET /pokemon/{id}` → image (same rule as the card), name, id, `types[].type.name`, `height` (dm → m), `weight` (hg → kg), `stats[]` (`stat.name`, `base_stat`).
+  2. `GET` species URL → generation/year, `evolution_chain.url`.
+  3. `GET` evolution chain → stages: array of stages, each stage an array of species (handles branches such as eevee).
+  4. For each species in the chain, in parallel: `GET /pokemon/{speciesId}` (the default form has the species id; the id is taken from the species URL in the chain) → image.
+  - Returns only filled fields: `{ id, name, image, generation, year, types, height, weight, stats, evolution }`. A field with no value is `null` and the UI hides it.
+- Any failed request throws; the modal shows an error.
+
+`src/data/labels.js`: Ukrainian names for 18 types (`grass` → «Трав'яний», `poison` → «Отруйний», …) and 6 stats (`hp` → «Здоров'я», `attack` → «Атака», `defense` → «Захист», `special-attack` → «Спец. атака», `special-defense` → «Спец. захист», `speed` → «Швидкість»). `typeLabel(name)`, `statLabel(name)` fall back to the API name.
+
+###### 3. UI
+
+- `src/components/PokemonCard.jsx`: card content becomes a `<button>` (keyboard and screen readers), `onSelect(pokemon)` on click. Look unchanged; focus ring red.
+- `src/App.jsx`: `selected` state; render `<PokemonModal>` when a card is selected. Works for the catalog and for search results.
+- `src/components/PokemonModal.jsx` (custom, not `<dialog>`, so the behaviour is the same in browsers and jsdom):
+  - Fixed overlay `bg-black/50` (`dark:bg-black/70`); panel `role="dialog"`, `aria-modal="true"`, `aria-labelledby` = name.
+  - Closes with: button «Закрити» (top right, `aria-label`), Esc (`keydown` on `document`), click on the overlay (only when the click target is the overlay itself, not the panel).
+  - On open: focus the close button, lock page scroll. On close: return focus to the card.
+  - Loads details with `fetchPokemonFullDetails` + `AbortController`. Shows the spinner «Завантаження…» and the error «Не вдалося завантажити дані покемона. Спробуйте пізніше.». Name, number and image from the card show at once.
+  - Sections: large image; name and `#001`; «Покоління I · 1996»; type badges; «Зріст 0.7 м», «Вага 6.9 кг»; base stats: label, number, bar (width = value / 255); «Еволюція»: stages left to right with arrows, branches stacked, each item = small image + name; current Pokémon highlighted. A chain with one member shows «Не еволюціонує».
+  - Rule: a row renders only if its value is present; no image → the grey «Немає зображення» box (as on cards).
+  - Colours follow Feature 3: light — white panel, slate text; dark — `#0b1a33` panel, `slate-700` border, `sky-100` / `sky-300/70` text, red accent, `transition-colors duration-500`.
+
+###### 4. Tests
+
+- `src/api/pokemon.test.js`: details mapping and unit conversion; chain flattening for a straight chain, a branched chain and a single member; failed request throws.
+- `src/data/labels.test.js`: known names translate; unknown fall back.
+- `src/components/PokemonModal.test.jsx` (or `App.test.jsx`): click on a card opens the dialog with details; closes by the button, by Esc, by an overlay click; a click inside the panel does not close it; dialog text never contains `undefined` or `null`; error state.
+
+##### Verification
+
+1. `npm run test`, `npm run lint`, `npm run build` — no errors.
+2. Chrome, `http://localhost:5173/`, new tab:
+   - Click the bulbasaur card → screenshot; check types, height, weight, 6 stats, chain bulbasaur → ivysaur → venusaur with images; script: dialog text has no `undefined` / `null`, no empty rows.
+   - Close with the button, reopen, close with Esc, reopen, click outside → closed each time; click inside → stays open.
+   - Search `eevee` → open → branched chain; search `tauros` → «Не еволюціонує»; search `venusaur-mega` → form opens without errors.
+   - Dark theme: open the modal, screenshot, check panel colours.
+   - Read the console; report errors and warnings.
+3. Report what was not checked (for example the modal error state, if it needs offline mode).
+
+No commit unless the user asks.
+
+### Code review
+
+None
+
+### After review
+
+None
+
+### Browser check
+
+- Відкрив `http://localhost:5173/` у новій вкладці Chrome — тема світла, у `localStorage.theme` = `light`.
+- Клікнув картку bulbasaur і зробив скриншот — вікно відкрилося, але воно вище за екран (780 px проти 695 px), і верх панелі з кнопкою «×» був обрізаний; після цього замінив `items-center` на `m-auto` у `PokemonModal.jsx`.
+- Після оновлення сторінки через HMR прочитав розміри — верх панелі на 16 px, кнопка «×» на 28 px від верху, overlay прокручується.
+- Прочитав текст вікна bulbasaur скриптом — «#001 · Покоління I · 1996», «Трав'яний», «Отруйний», «0.7 м», «6.9 кг», 6 характеристик, ланцюжок Bulbasaur → Ivysaur → Venusaur; `undefined`, `null`, `NaN` і порожніх полів немає; усі 4 картинки завантажилися; фокус на кнопці «Закрити»; прокрутка сторінки вимкнена.
+- Прокрутив вікно вниз і зробив скриншот — видно ланцюжок еволюції з картинками, bulbasaur виділено червоною рамкою.
+- Клікнув усередині вікна на області характеристик — вікно лишилося відкритим.
+- Клікнув кнопку «×» — вікно закрилося, фокус повернувся на картку bulbasaur, прокрутка сторінки відновилася.
+- Клікнув картку bulbasaur і натиснув Esc — вікно відкрилося, потім закрилося.
+- Клікнув картку bulbasaur, потім клікнув по темному фону поза вікном — вікно відкрилося, потім закрилося.
+- Ввів `eevee` у пошук, клікнув картку eevee, прокрутив вікно і зробив скриншот — ланцюжок має 2 етапи: Eevee і 8 гілок (Vaporeon, Jolteon, Flareon, Espeon, Umbreon, Leafeon, Glaceon, Sylveon) одна під одною; тип «Нормальний», «0.3 м»; битих картинок, `undefined` і `null` немає; потім натиснув Esc.
+- Ввів `tauros`, клікнув картку tauros — «#128 · Покоління I · 1996», «Нормальний», «1.4 м», «88.4 кг», 6 характеристик, «Не еволюціонує»; `undefined` і `null` немає; потім натиснув Esc.
+- Ввів `venusaur-mega`, клікнув картку — «#10033 · Покоління I · 1996», «Трав'яний», «Отруйний», «2.4 м», «155.5 кг», 6 характеристик, ланцюжок Bulbasaur → Ivysaur → Venusaur з виділеним Venusaur; `undefined` і `null` немає; потім натиснув Esc.
+- Клікнув «Темна тема», клікнув картку venusaur-mega і зробив скриншот — панель `rgb(11, 26, 51)` з рамкою slate-700, фон за вікном чорний з прозорістю 0.7, назва і типи sky-100, номер sky-300 з прозорістю 0.7, смужки червоні; потім натиснув Esc і клікнув «Світла тема».
+- Прочитав консоль — помилок і попереджень немає; є лише `[vite] connecting...`, `[vite] connected.`, підказка про React DevTools і два `[vite] hot updated`.
+- Спінер і помилку всередині вікна, заглушку «Немає зображення» у вікні і переміщення фокусу клавішею Tab у браузері не перевіряв.

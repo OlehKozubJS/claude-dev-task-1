@@ -210,3 +210,25 @@ describe('App theme toggle', () => {
     expect(screen.getByRole('button', { name: 'Світла тема' })).toBeInTheDocument()
   })
 })
+
+describe('App details modal', () => {
+  afterEach(() => {
+    clearPokemonIndexCache()
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('opens the modal on a card click and returns focus to the card on close', async () => {
+    vi.stubGlobal('fetch', mockPokeApi())
+    render(<App />)
+    const cards = await screen.findAllByTestId('pokemon-card')
+    const cardButton = within(cards[2]).getByRole('button')
+
+    fireEvent.click(cardButton)
+    expect(screen.getByRole('dialog', { name: 'poke3' })).toBeInTheDocument()
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(cardButton).toHaveFocus()
+  })
+})

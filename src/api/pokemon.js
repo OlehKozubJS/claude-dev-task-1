@@ -11,6 +11,14 @@ async function getJson(url, signal) {
   return response.json()
 }
 
+function pickImage(pokemon) {
+  return (
+    pokemon.sprites?.other?.['official-artwork']?.front_default ??
+    pokemon.sprites?.front_default ??
+    null
+  )
+}
+
 async function fetchPokemonDetails(url, signal) {
   const pokemon = await getJson(url, signal)
   const species = await getJson(pokemon.species.url, signal)
@@ -19,11 +27,85 @@ async function fetchPokemonDetails(url, signal) {
   return {
     id: pokemon.id,
     name: pokemon.name,
-    image:
-      pokemon.sprites.other?.['official-artwork']?.front_default ??
-      pokemon.sprites.front_default,
+    image: pickImage(pokemon),
     generation: generation?.label ?? null,
     year: generation?.year ?? null,
+  }
+}
+
+function speciesIdFromUrl(url) {
+  const match = url.match(/\/pokemon-species\/(\d+)\/?$/)
+  return match ? Number(match[1]) : null
+}
+
+// Turns the evolution tree into stages: [[base], [stage 2...], [stage 3...]].
+export function flattenEvolutionChain(chain) {
+  const stages = []
+  let level = [chain]
+  while (level.length > 0) {
+    stages.push(
+      level.map((node) => ({
+        name: node.species.name,
+        speciesId: speciesIdFromUrl(node.species.url),
+      })),
+    )
+    level = level.flatMap((node) => node.evolves_to ?? [])
+  }
+  return stages
+}
+
+function positiveOrNull(value, divisor) {
+  return typeof value === 'number' && value > 0 ? value / divisor : null
+}
+
+function nonEmptyOrNull(list) {
+  return list.length > 0 ? list : null
+}
+
+async function fetchEvolution(chainUrl, signal) {
+  const data = await getJson(chainUrl, signal)
+  const stages = flattenEvolutionChain(data.chain)
+  return Promise.all(
+    stages.map((stage) =>
+      Promise.all(
+        stage.map(async (member) => {
+          if (member.speciesId == null) return { ...member, image: null }
+          const pokemon = await getJson(
+            `${API_BASE}/pokemon/${member.speciesId}/`,
+            signal,
+          )
+          return { ...member, image: pickImage(pokemon) }
+        }),
+      ),
+    ),
+  )
+}
+
+export async function fetchPokemonFullDetails(id, signal) {
+  const pokemon = await getJson(`${API_BASE}/pokemon/${id}/`, signal)
+  const species = await getJson(pokemon.species.url, signal)
+  const generation = getGeneration(species.generation?.name)
+  const chainUrl = species.evolution_chain?.url
+  const evolution = chainUrl ? await fetchEvolution(chainUrl, signal) : null
+
+  return {
+    id: pokemon.id,
+    name: pokemon.name,
+    speciesName: species.name,
+    image: pickImage(pokemon),
+    generation: generation?.label ?? null,
+    year: generation?.year ?? null,
+    types: nonEmptyOrNull(
+      (pokemon.types ?? []).map((t) => t.type?.name).filter(Boolean),
+    ),
+    height: positiveOrNull(pokemon.height, 10),
+    weight: positiveOrNull(pokemon.weight, 10),
+    stats: nonEmptyOrNull(
+      (pokemon.stats ?? [])
+        .filter((s) => s.stat?.name && typeof s.base_stat === 'number')
+        .map((s) => ({ name: s.stat.name, value: s.base_stat })),
+    ),
+    evolution: evolution && evolution.length > 0 ? evolution : null,
   }
 }
 
