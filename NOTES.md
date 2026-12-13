@@ -224,3 +224,117 @@ None
 - Виділив текст у полі і натиснув Delete — поле порожнє, повернулися 20 перших карток (bulbasaur–raticate).
 - Прочитав консоль — помилок і попереджень немає; є лише `[vite] connecting...`, `[vite] connected.` і підказка про React DevTools.
 - Індикатор завантаження під час пошуку, стан помилки пошуку і картку без картинки в браузері не перевіряв.
+
+## Feature 3
+
+### Prompt
+
+Додай перемикач світлої і темної теми.
+Вибрана тема зберігається після перезавантаження сторінки.
+Постав мені 10 запитань з 3 варіантами відповіді щодо того, як має виглядати кожна тема.
+Готово, коли вигляд світлої та темної тем відповідатиме повністю моїм відповідям на твої запитання.
+Перевір результат у браузері: покажи, що перевірив, що побачив і чого не перевірив.
+Якщо в консолі є помилки, наведи їх.
+Перед планом спитай мене про все, що незрозуміло.
+Після затвердження плану спершу створи в NOTES.md розділ «Feature 3» з підрозділами Prompt, Plan changes і Plan.
+У Prompt встав цей промпт без змін.
+У Plan changes перелічи українською, що я просив змінити в плані, або напиши None.
+У Plan встав затверджений план без змін, тільки зроби його заголовки на три рівні нижчими.
+
+### Plan changes
+
+None
+
+### Plan
+
+#### Plan: Light / dark theme toggle (Feature 3)
+
+##### Context
+
+The catalog has one light look. The user wants a toggle between a light and a dark theme. The chosen theme must survive a page reload. The look of each theme must match the user's answers to 10 questions.
+
+Answers from the user:
+
+| # | Question | Answer |
+|---|----------|--------|
+| 1 | Light: page background | Light grey, `slate-100` (current) |
+| 2 | Light: card | White, small shadow + thin `slate-200` border, shadow grows on hover (current) |
+| 3 | Dark: page background | Deep navy `#0b1a33` |
+| 4 | Dark: card | Outline only: page colour, `slate-700` border |
+| 5 | Dark: text | Title and names `sky-100`; secondary text `sky-300/70` |
+| 6 | Accent (spinner, search focus) | Red in both themes |
+| 7 | Dark: search field | Transparent, light text, `slate-500` border |
+| 8 | Dark: error message | `red-950` background, `red-200` text, `red-800` border |
+| 9 | Toggle | Text button «Темна тема» / «Світла тема», top right |
+| 10 | Theme change | Smooth colour fade, 500 ms |
+| — | First visit | Follow the system setting (`prefers-color-scheme`); a saved choice wins |
+
+##### Steps
+
+###### 1. NOTES.md
+
+Add a `## Feature 3` section after Feature 2 with `### Prompt` (prompt verbatim), `### Plan changes` (in Ukrainian, or `None`), `### Plan` (this plan verbatim, every heading three levels lower).
+
+###### 2. Theme mechanism
+
+- `src/index.css`: add `@custom-variant dark (&:where(.dark, .dark *));` (Tailwind v4 class-based dark mode; the installed `tailwindcss` 4.3.5 supports `@custom-variant`).
+- `index.html`: small inline script in `<head>`. It reads `localStorage.theme`; if empty, it uses `matchMedia('(prefers-color-scheme: dark)')`. It sets class `dark` on `<html>` before React renders, so the page does not flash the wrong theme. Wrapped in `try` (storage may be blocked).
+- `src/theme.js`: `STORAGE_KEY = 'theme'`, `getInitialTheme()` (same rule as the script), `applyTheme(theme)` (toggles `dark` on `<html>` and sets `color-scheme`, so native controls such as the search clear button match), `saveTheme(theme)`.
+- `src/components/ThemeToggle.jsx`: text button in the top-right corner. Text names the theme it switches to: «Темна тема» in the light theme, «Світла тема» in the dark theme. Click → `applyTheme` + `saveTheme`.
+- The theme is saved only after a click. Without a saved choice, the system setting is read once at page load.
+
+###### 3. Colours (Tailwind `dark:` classes)
+
+- Page `main`: `bg-slate-100 dark:bg-[#0b1a33]`.
+- Card: light unchanged; dark `dark:bg-transparent dark:shadow-none dark:ring-slate-700`, hover `dark:hover:ring-slate-500`.
+- Primary text (title, names, search label, toggle text): `dark:text-sky-100`.
+- Secondary text (generation/year, «Завантаження…», «Нічого не знайдено…», «Показано 20 з N…», «Немає зображення»): `dark:text-sky-300/70`.
+- Search field: `dark:bg-transparent dark:border-slate-500 dark:text-sky-100 dark:placeholder:text-sky-300/50`; focus stays red in both themes.
+- Spinner: red top in both themes; track `dark:border-slate-700`.
+- Error box: `dark:bg-red-950 dark:text-red-200 dark:ring-red-800`.
+- «Немає зображення» box: `dark:bg-white/5`.
+- Toggle button: light white with `slate-300` border; dark transparent with `slate-500` border.
+- Transition: `transition-colors duration-500` on the page, field, button and messages. Cards: `transition duration-500`, so the hover shadow also takes 500 ms.
+
+Files: `src/App.jsx`, `src/components/PokemonCard.jsx`, `src/components/SearchInput.jsx`, new `src/components/ThemeToggle.jsx`, `src/theme.js`, `src/index.css`, `index.html`.
+
+###### 4. Tests
+
+- `src/theme.test.js`: saved theme wins; without one, system dark → `dark`, system light → `light`; `applyTheme` sets/removes the class; `saveTheme` writes `localStorage`.
+- `src/App.test.jsx`: toggle shows «Темна тема» in the light theme; click → `<html>` gets `dark`, `localStorage.theme === 'dark'`, text becomes «Світла тема»; second click returns to light. jsdom has no `matchMedia`, so tests stub it.
+
+##### Verification
+
+1. `npm run test`, `npm run lint`, `npm run build` — no errors.
+2. Chrome, `http://localhost:5173/`, new tab:
+   - Screenshot in the light theme; read computed colours (page, card, text, border) and compare with answers 1–2.
+   - Click the toggle → screenshot; compare computed colours with answers 3–5, 7; check the toggle text.
+   - Focus the search field in both themes → ring is red (answer 6).
+   - Read `transition-duration` on the page → `0.5s` (answer 10).
+   - Reload → theme stays dark, `localStorage.theme` is `dark`. Click back to light, reload → stays light.
+   - Read the console; report errors and warnings.
+3. Not checked in the browser (report): first visit with system dark theme (needs an OS setting change); dark error box (needs offline mode) — covered by tests and class review only.
+
+No commit unless the user asks.
+
+### Code review
+
+None
+
+### After review
+
+None
+
+### Browser check
+
+- Відкрив `http://localhost:5173/` у новій вкладці Chrome і зробив скриншот — сторінка вже в темній темі, бо в `localStorage.theme` було `dark` до моїх кліків; фон `rgb(11, 26, 51)`, картки прозорі з рамкою slate-700, заголовок і назви sky-100, рік sky-300 з прозорістю 0.7, кнопка «Світла тема» вгорі праворуч.
+- Прочитав стилі поля пошуку в темній темі — фон прозорий, рамка slate-500, текст і підпис sky-100, `color-scheme: dark`, `transition-duration` сторінки і картки `0.5s`.
+- Клікнув у поле пошуку в темній темі — поле у фокусі, кільце red-200; на збільшеному скриншоті видно червону рамку.
+- Клікнув «Світла тема» — фон сторінки slate-100, картка біла з рамкою slate-200 і тінню, поле біле, кнопка «Темна тема», `localStorage.theme` = `light`.
+- Клікнув у поле пошуку у світлій темі і зачекав 1 с — рамка red-400, кільце red-200.
+- Перезавантажив сторінку — тема лишилася світлою, кнопка «Темна тема», `localStorage.theme` = `light`.
+- Клікнув «Темна тема» скриптом і заміряв фон — через 150 мс проміжний колір, через 850 мс `rgb(11, 26, 51)`; `localStorage.theme` = `dark`.
+- Клікнув у поле пошуку в темній темі і зачекав 1 с — рамка red-400, кільце red-200.
+- Перезавантажив сторінку і зробив скриншот — тема лишилася темною, кнопка «Світла тема» з рамкою slate-500.
+- Прочитав консоль — помилок і попереджень немає; є лише `[vite] connecting...`, `[vite] connected.` і підказка про React DevTools.
+- Темний блок помилки, перший візит із темною темою системи, «Нічого не знайдено» і «Показано 20 з N» у темній темі, спінер, заглушку «Немає зображення» і ефекти наведення в браузері не перевіряв.

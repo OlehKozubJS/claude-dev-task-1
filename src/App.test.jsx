@@ -174,3 +174,39 @@ describe('App search', () => {
     )
   })
 })
+
+describe('App theme toggle', () => {
+  afterEach(() => {
+    localStorage.clear()
+    document.documentElement.className = ''
+    document.documentElement.style.colorScheme = ''
+    vi.unstubAllGlobals()
+  })
+
+  it('switches between light and dark and saves the choice', () => {
+    vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: false })))
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
+    render(<App />)
+
+    const toggle = screen.getByRole('button', { name: 'Темна тема' })
+    expect(document.documentElement).not.toHaveClass('dark')
+
+    fireEvent.click(toggle)
+    expect(document.documentElement).toHaveClass('dark')
+    expect(localStorage.getItem('theme')).toBe('dark')
+    expect(toggle).toHaveTextContent('Світла тема')
+
+    fireEvent.click(toggle)
+    expect(document.documentElement).not.toHaveClass('dark')
+    expect(localStorage.getItem('theme')).toBe('light')
+    expect(toggle).toHaveTextContent('Темна тема')
+  })
+
+  it('starts with the saved theme', () => {
+    localStorage.setItem('theme', 'dark')
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
+    render(<App />)
+
+    expect(screen.getByRole('button', { name: 'Світла тема' })).toBeInTheDocument()
+  })
+})

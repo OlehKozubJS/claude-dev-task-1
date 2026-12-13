@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { fetchPokemonList, searchPokemon } from './api/pokemon.js'
 import PokemonCard from './components/PokemonCard.jsx'
 import SearchInput from './components/SearchInput.jsx'
+import ThemeToggle from './components/ThemeToggle.jsx'
 
 const POKEMON_COUNT = 20
 const SEARCH_DELAY_MS = 300
@@ -21,9 +22,9 @@ function Loading() {
   return (
     <div
       role="status"
-      className="flex flex-col items-center gap-3 py-16 text-slate-600"
+      className="flex flex-col items-center gap-3 py-16 text-slate-600 transition-colors duration-500 dark:text-sky-300/70"
     >
-      <span className="h-10 w-10 animate-spin rounded-full border-4 border-slate-300 border-t-red-500" />
+      <span className="h-10 w-10 animate-spin rounded-full border-4 border-slate-300 border-t-red-500 dark:border-slate-700 dark:border-t-red-500" />
       <span>Завантаження…</span>
     </div>
   )
@@ -33,7 +34,7 @@ function LoadError() {
   return (
     <p
       role="alert"
-      className="mx-auto max-w-md rounded-lg bg-red-50 p-4 text-center text-red-700 ring-1 ring-red-200"
+      className="mx-auto max-w-md rounded-lg bg-red-50 p-4 text-center text-red-700 ring-1 ring-red-200 transition-colors duration-500 dark:bg-red-950 dark:text-red-200 dark:ring-red-800"
     >
       Не вдалося завантажити покемонів. Спробуйте пізніше.
     </p>
@@ -104,7 +105,10 @@ export default function App() {
 
     if (search.total === 0) {
       return (
-        <p role="status" className="py-16 text-center text-slate-600">
+        <p
+          role="status"
+          className="py-16 text-center text-slate-600 transition-colors duration-500 dark:text-sky-300/70"
+        >
           Нічого не знайдено за запитом «{searchQuery}».
         </p>
       )
@@ -113,7 +117,7 @@ export default function App() {
     return (
       <>
         {search.total > search.items.length && (
-          <p className="mb-4 text-center text-sm text-slate-600">
+          <p className="mb-4 text-center text-sm text-slate-600 transition-colors duration-500 dark:text-sky-300/70">
             Показано {search.items.length} з {search.total}. Уточніть запит.
           </p>
         )}
@@ -123,9 +127,13 @@ export default function App() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-100 px-4 py-8">
+    <main className="min-h-screen bg-slate-100 px-4 py-8 transition-colors duration-500 dark:bg-[#0b1a33]">
       <div className="mx-auto max-w-6xl">
-        <h1 className="mb-6 text-center text-3xl font-bold text-slate-900">
+        <div className="mb-2 flex justify-end">
+          <ThemeToggle />
+        </div>
+
+        <h1 className="mb-6 text-center text-3xl font-bold text-slate-900 transition-colors duration-500 dark:text-sky-100">
           Покедекс
         </h1>
 
