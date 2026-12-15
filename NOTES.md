@@ -30,6 +30,7 @@ None
 The repo holds only `NOTES.md`. The user wants a catalog page with 20 Pokémon cards built with Vite + React + Tailwind CSS, with data from PokeAPI. Each card shows an image, a name and a year. The page shows a loading indicator while data loads and an error message if a request fails.
 
 Answers from the user:
+
 - Year: show both the generation (from the API) and its debut year (from a fixed table in the code, because PokeAPI has no year field).
 - Location: repo root.
 - UI text: Ukrainian.
@@ -53,10 +54,12 @@ Add a `## Feature 1` section with `### Prompt` (prompt verbatim), `### Plan chan
 ###### 3. Data layer — `src/api/pokemon.js`
 
 `fetchPokemonList(limit = 20)`:
+
 1. `GET /pokemon?limit=20` → 20 names and URLs.
 2. For each, in parallel (`Promise.all`): `GET /pokemon/{name}` → `id`, `name`, image `sprites.other["official-artwork"].front_default` (fallback `sprites.front_default`), `species.url`.
 3. For each: `GET` species URL → `generation.name`.
 4. Return `{ id, name, image, generation, year }`.
+
 - Any non-`ok` response or network error throws. The whole load fails, so the page shows the error.
 
 `src/data/generations.js`: map `generation-i..ix` → label (`I`..`IX`) and year (1996, 1999, 2002, 2006, 2010, 2013, 2016, 2019, 2022).
@@ -73,6 +76,7 @@ Add a `## Feature 1` section with `### Prompt` (prompt verbatim), `### Plan chan
 ###### 5. Tests — `src/App.test.jsx`, `src/data/generations.test.js`
 
 Mock `fetch`:
+
 - Shows the loading indicator first.
 - Renders 20 cards; each has an image, a name and a year.
 - Shows the error message when a request fails (non-`ok` and rejected fetch).
@@ -137,6 +141,7 @@ None
 The catalog (Feature 1) shows the first 20 Pokémon. The user wants a search field above the catalog. After typing, only matching cards stay. When nothing matches, the page shows a message.
 
 Answers from the user:
+
 - Scope: all Pokémon via PokeAPI, not only the 20 loaded.
 - Match: name contains the text, any case; spaces at the ends are ignored.
 - Trigger: as you type, no button.
@@ -152,8 +157,9 @@ Add a `## Feature 2` section after Feature 1 with `### Prompt` (prompt verbatim)
 ###### 2. Data layer — `src/api/pokemon.js`
 
 Reuse the existing `getJson` and `fetchPokemonDetails`. `fetchPokemonList` keeps its signature and result.
+
 - Extract `fetchPokemonDetailsList(items, signal)` = `Promise.all(items.map(fetchPokemonDetails))`. `fetchPokemonList` calls it.
-- Add `fetchPokemonIndex(signal)`: `getJson(\`${API_BASE}/pokemon?limit=100000\`)` → `results`. Cache the promise in the module, so the index loads once per page. If it fails, clear the cache so the next search retries.
+- Add `fetchPokemonIndex(signal)`: `getJson(\`${API_BASE}/pokemon?limit=100000\`)`→`results`. Cache the promise in the module, so the index loads once per page. If it fails, clear the cache so the next search retries.
 - Add `searchPokemon(query, signal, max = 20)`:
   1. `q = query.trim().toLowerCase()`.
   2. Filter the index: `name.includes(q)`.
@@ -186,7 +192,7 @@ Reuse the existing `getJson` and `fetchPokemonDetails`. `fetchPokemonList` keeps
   - typing a query with no match shows the «Нічого не знайдено» message;
   - clearing the field shows the 20 cards again;
   - a failed search shows the error message.
-  The existing Feature 1 tests stay unchanged.
+    The existing Feature 1 tests stay unchanged.
 
 ##### Verification
 
@@ -255,19 +261,19 @@ The catalog has one light look. The user wants a toggle between a light and a da
 
 Answers from the user:
 
-| # | Question | Answer |
-|---|----------|--------|
-| 1 | Light: page background | Light grey, `slate-100` (current) |
-| 2 | Light: card | White, small shadow + thin `slate-200` border, shadow grows on hover (current) |
-| 3 | Dark: page background | Deep navy `#0b1a33` |
-| 4 | Dark: card | Outline only: page colour, `slate-700` border |
-| 5 | Dark: text | Title and names `sky-100`; secondary text `sky-300/70` |
-| 6 | Accent (spinner, search focus) | Red in both themes |
-| 7 | Dark: search field | Transparent, light text, `slate-500` border |
-| 8 | Dark: error message | `red-950` background, `red-200` text, `red-800` border |
-| 9 | Toggle | Text button «Темна тема» / «Світла тема», top right |
-| 10 | Theme change | Smooth colour fade, 500 ms |
-| — | First visit | Follow the system setting (`prefers-color-scheme`); a saved choice wins |
+| #   | Question                       | Answer                                                                         |
+| --- | ------------------------------ | ------------------------------------------------------------------------------ |
+| 1   | Light: page background         | Light grey, `slate-100` (current)                                              |
+| 2   | Light: card                    | White, small shadow + thin `slate-200` border, shadow grows on hover (current) |
+| 3   | Dark: page background          | Deep navy `#0b1a33`                                                            |
+| 4   | Dark: card                     | Outline only: page colour, `slate-700` border                                  |
+| 5   | Dark: text                     | Title and names `sky-100`; secondary text `sky-300/70`                         |
+| 6   | Accent (spinner, search focus) | Red in both themes                                                             |
+| 7   | Dark: search field             | Transparent, light text, `slate-500` border                                    |
+| 8   | Dark: error message            | `red-950` background, `red-200` text, `red-800` border                         |
+| 9   | Toggle                         | Text button «Темна тема» / «Світла тема», top right                            |
+| 10  | Theme change                   | Smooth colour fade, 500 ms                                                     |
+| —   | First visit                    | Follow the system setting (`prefers-color-scheme`); a saved choice wins        |
 
 ##### Steps
 
@@ -345,7 +351,12 @@ None
 
 Додай модальне вікно, яке містить детальну інформацію про покемона.
 Дані бери з PokeAPI.
-Готово, коли клік на картку відкриває модальне вікно з докладнішими даними про покемона. Вікно закривається кнопкою, клавішею Esc і кліком поза ним. У вікні немає undefined, null і порожніх полів.
+Готово, коли:
+• Клік на картку відкриває модальне вікно з докладнішими даними про покемона.
+• Вікно містить таку інформацію про покемона: 1. Фото 2. Назва 3. Номер 4. Покоління 5. Рік 6. Тип 7. Зріст 8. Вага 9. Базові характеристики – цифри та графічні діаграми: 1) Здоров'я 2) Атака 3) Захист 4) Спец. атака 5) Спец. захист 6) Швидкість 10. Еволюція: 1) Імена 2) Зображення 3) Зв’язок між «ланками» (стрілки)
+• Назви покемонів написані англійською мовою, усі інші написи – українською.
+• У вікні немає undefined, null і порожніх полів.
+• Вікно закривається кнопкою, клавішею Esc і кліком поза ним.
 Перевір результат у браузері: покажи, що перевірив, що побачив і чого не перевірив.
 Якщо в консолі є помилки, наведи їх.
 Перед планом спитай мене про все, що незрозуміло.
@@ -367,6 +378,7 @@ None
 Cards show only an image, a name, a generation and a year. The user wants a click on a card to open a modal with more data from PokeAPI. The modal closes with a button, with Esc and with a click outside it. The modal must never show `undefined`, `null` or an empty field.
 
 Answers from the user:
+
 - Details: types, height, weight, base stats (besides the large image, name, number, generation and year).
 - Evolution chain: yes, names + images.
 - Type and stat names: Ukrainian via a fixed table; unknown names fall back to the API name.
@@ -380,6 +392,7 @@ Add a `## Feature 4` section after Feature 3 with `### Prompt` (prompt verbatim)
 ###### 2. Data layer — `src/api/pokemon.js`
 
 Reuse `getJson`, `API_BASE`, `getGeneration`.
+
 - `fetchPokemonFullDetails(id, signal)`:
   1. `GET /pokemon/{id}` → image (same rule as the card), name, id, `types[].type.name`, `height` (dm → m), `weight` (hg → kg), `stats[]` (`stat.name`, `base_stat`).
   2. `GET` species URL → generation/year, `evolution_chain.url`.
