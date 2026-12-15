@@ -10,5 +10,4 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./src/test/setup.js"],
   },
-  base: "https://olehkozubjs.github.io/claude-dev-task-1/",
 });
