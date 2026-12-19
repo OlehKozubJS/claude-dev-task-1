@@ -5,7 +5,7 @@ import { defineConfig } from "vite";
 
 // https://vite.dev/config/
 export default defineConfig({
-  base: "https://olehkozubjs.github.io/claude-dev-task-1/",
+  base: "/claude-dev-task-1/",
   plugins: [react(), tailwindcss()],
   test: {
     environment: "jsdom",
